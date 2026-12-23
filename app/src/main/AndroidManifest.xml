@@ -1,0 +1,93 @@
+
+
+
+
+
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Réception des SMS -->
+    <uses-permission android:name="android.permission.RECEIVE_SMS"/>
+
+    <!-- Notifications -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
+
+    <!-- Service sonore en arrière-plan -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
+
+    <!-- Notification plein écran -->
+    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>
+
+    <application
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
+        android:icon="@mipmap/ic_launcher"
+        android:label="SMS ALERT"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:supportsRtl="true"
+        android:theme="@style/Theme.SMSALERT">
+
+        <!-- Réception des SMS -->
+        <receiver
+            android:name=".SmsReceiver"
+            android:enabled="true"
+            android:exported="true"
+            android:permission="android.permission.BROADCAST_SMS">
+
+            <intent-filter>
+                <action android:name="android.provider.Telephony.SMS_RECEIVED"/>
+            </intent-filter>
+
+        </receiver>
+
+        <!-- Écran d'alerte -->
+        <activity
+            android:name=".AlarmActivity"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:turnScreenOn="true"/>
+
+        <!-- Historique -->
+        <activity
+            android:name=".HistoryActivity"
+            android:exported="false"/>
+
+        <!-- Test sirène -->
+        <activity
+            android:name=".AlarmTestActivity"
+            android:exported="false"/>
+
+        <!-- Paramètres -->
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false"/>
+
+        <!-- Numéros autorisés -->
+        <activity
+            android:name=".PhoneNumbersActivity"
+            android:exported="false"/>
+
+        <!-- Service de sirène -->
+        <service
+            android:name=".AlarmService"
+            android:exported="false"
+            android:stopWithTask="false"
+            android:foregroundServiceType="mediaPlayback"/>
+
+        <!-- Accueil -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="true">
+
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+
+        </activity>
+
+    </application>
+
+</manifest>

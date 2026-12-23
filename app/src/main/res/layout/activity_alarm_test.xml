@@ -1,0 +1,87 @@
+
+
+
+
+
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F1F4F8"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:gravity="center_horizontal"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SMS ALERT"
+            android:textColor="#14243B"
+            android:textSize="28sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="TEST DE LA SIRÈNE"
+            android:textColor="#64748B"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="25dp"/>
+
+        <TextView
+            android:id="@+id/txtAlarmTestStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SIRÈNE À L'ARRÊT"
+            android:textColor="#14243B"
+            android:textSize="20sp"
+            android:textStyle="bold"
+            android:gravity="center"
+            android:background="#FFFFFF"
+            android:padding="20dp"
+            android:layout_marginBottom="30dp"/>
+
+        <Button
+            android:id="@+id/btnStartAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:text="TESTER LA SIRÈNE"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#2E7D32"/>
+
+        <Button
+            android:id="@+id/btnSilenceAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:text="SILENCE TEMPORAIRE"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#E6A000"
+            android:layout_marginTop="15dp"/>
+
+        <Button
+            android:id="@+id/btnStopAlarm"
+            android:layout_width="match_parent"
+            android:layout_height="65dp"
+            android:text="STOP / ACQUITTER"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#B71C1C"
+            android:layout_marginTop="15dp"/>
+
+        <Button
+            android:id="@+id/btnBackAlarmTest"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="RETOUR"
+            android:layout_marginTop="25dp"/>
+
+    </LinearLayout>
+</ScrollView>

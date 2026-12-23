@@ -1,0 +1,222 @@
+
+
+
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="#F1F4F8"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SMS ALERT"
+            android:textColor="#14243B"
+            android:textSize="28sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="PARAMÈTRES DE L'ALARME"
+            android:textColor="#64748B"
+            android:textSize="17sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="20dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Durée initiale de la sirène"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/txtDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="30 secondes"
+            android:textSize="22sp"
+            android:textStyle="bold"
+            android:textColor="#1565C0"/>
+
+        <SeekBar
+            android:id="@+id/seekDuration"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="290"
+            android:progress="20"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="15dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Répétition automatique"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Switch
+            android:id="@+id/switchRepeat"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="Répéter jusqu'à acquittement"
+            android:checked="true"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Intervalle entre répétitions"
+            android:textColor="#14243B"
+            android:textStyle="bold"
+            android:layout_marginTop="10dp"/>
+
+        <TextView
+            android:id="@+id/txtInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2 minutes"
+            android:textSize="20sp"
+            android:textColor="#1565C0"
+            android:textStyle="bold"/>
+
+        <SeekBar
+            android:id="@+id/seekInterval"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="29"
+            android:progress="1"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="15dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Volume de la sirène"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/txtVolume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="100 %"
+            android:textSize="20sp"
+            android:textColor="#1565C0"
+            android:textStyle="bold"/>
+
+        <SeekBar
+            android:id="@+id/seekVolume"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="100"
+            android:progress="100"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="15dp"
+            android:layout_marginBottom="15dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Silence temporaire"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Switch
+            android:id="@+id/switchSilence"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="Autoriser le silence temporaire"
+            android:checked="true"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Durée du silence temporaire"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:id="@+id/txtSilence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="2 minutes"
+            android:textSize="20sp"
+            android:textColor="#1565C0"
+            android:textStyle="bold"/>
+
+        <SeekBar
+            android:id="@+id/seekSilence"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:max="29"
+            android:progress="1"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="15dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="AFFICHAGE DES ALERTES"
+            android:textColor="#14243B"
+            android:textSize="17sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Autoriser SMS ALERT à afficher une alerte en plein écran."
+            android:textColor="#64748B"
+            android:textSize="14sp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="10dp"/>
+
+        <Button
+            android:id="@+id/btnFullscreenPermission"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:text="ACTIVER LE PLEIN ÉCRAN"
+            android:textColor="#FFFFFF"
+            android:textStyle="bold"
+            android:backgroundTint="#1565C0"/>
+
+        <Button
+            android:id="@+id/btnSaveSettings"
+            android:layout_width="match_parent"
+            android:layout_height="60dp"
+            android:layout_marginTop="25dp"
+            android:text="ENREGISTRER LES PARAMÈTRES"/>
+
+        <Button
+            android:id="@+id/btnBackSettings"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:text="RETOUR"/>
+
+    </LinearLayout>
+</ScrollView>

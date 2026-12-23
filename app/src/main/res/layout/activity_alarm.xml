@@ -1,0 +1,59 @@
+
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:gravity="center"
+    android:padding="24dp"
+    android:background="#14243B">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="⚠"
+        android:textSize="65sp"
+        android:textColor="#FFFFFF"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="SMS ALERT"
+        android:textSize="32sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:gravity="center"
+        android:layout_marginTop="15dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="ALERTE EN COURS"
+        android:textSize="22sp"
+        android:textStyle="bold"
+        android:textColor="#FF5252"
+        android:gravity="center"
+        android:layout_marginTop="20dp"
+        android:layout_marginBottom="35dp"/>
+
+    <Button
+        android:id="@+id/btnAlarmStop"
+        android:layout_width="match_parent"
+        android:layout_height="85dp"
+        android:text="STOP / ACQUITTER"
+        android:textSize="19sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#D50000"/>
+
+    <Button
+        android:id="@+id/btnAlarmSilence"
+        android:layout_width="match_parent"
+        android:layout_height="75dp"
+        android:text="SILENCE TEMPORAIRE"
+        android:textSize="17sp"
+        android:textStyle="bold"
+        android:textColor="#FFFFFF"
+        android:backgroundTint="#E6A000"
+        android:layout_marginTop="20dp"/>
+
+</LinearLayout>
