@@ -1,7 +1,6 @@
 
 package fr.smsalert.app
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -9,12 +8,12 @@ import android.graphics.drawable.ColorDrawable
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.provider.Settings
+import android.net.Uri
 import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
@@ -50,6 +49,9 @@ class SettingsActivity : AppCompatActivity() {
 
     private lateinit var sirenSpinners: List<Spinner>
 
+    private var previewTrack: AudioTrack? = null
+    private val previewHandler = Handler(Looper.getMainLooper())
+
     private val sirenNames = arrayOf(
         "Pompiers",
         "Police",
@@ -57,18 +59,6 @@ class SettingsActivity : AppCompatActivity() {
         "Alerte",
         "Électronique"
     )
-
-    private val handler = Handler(Looper.getMainLooper())
-
-    @Volatile
-    private var previewRunning = false
-
-    private var previewTrack: AudioTrack? = null
-    private var previewThread: Thread? = null
-
-    private val stopPreviewRunnable = Runnable {
-        stopPreview()
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -88,32 +78,43 @@ class SettingsActivity : AppCompatActivity() {
         switchSilence = findViewById(R.id.switchSilence)
 
         sirenSpinners = listOf(
-            findViewById(R.id.spinnerSiren1),
-            findViewById(R.id.spinnerSiren2),
-            findViewById(R.id.spinnerSiren3),
-            findViewById(R.id.spinnerSiren4)
+            findViewById(R.id.sirenSpinner1),
+            findViewById(R.id.sirenSpinner2),
+            findViewById(R.id.sirenSpinner3),
+            findViewById(R.id.sirenSpinner4)
         )
 
         configureSirenSpinners()
         loadSettings()
         configureListeners()
-        configurePreviewButtons()
 
-        findViewById<Button>(R.id.btnSaveSettings)
-            .setOnClickListener {
-                saveSettings()
-            }
+        findViewById<Button>(R.id.btnListen1).setOnClickListener {
+            previewSiren(1)
+        }
 
-        findViewById<Button>(R.id.btnBackSettings)
-            .setOnClickListener {
-                stopPreview()
-                finish()
-            }
+        findViewById<Button>(R.id.btnListen2).setOnClickListener {
+            previewSiren(2)
+        }
 
-        findViewById<Button>(R.id.btnFullscreenPermission)
-            .setOnClickListener {
-                openFullscreenSettings()
-            }
+        findViewById<Button>(R.id.btnListen3).setOnClickListener {
+            previewSiren(3)
+        }
+
+        findViewById<Button>(R.id.btnListen4).setOnClickListener {
+            previewSiren(4)
+        }
+
+        findViewById<Button>(R.id.btnSaveSettings).setOnClickListener {
+            saveSettings()
+        }
+
+        findViewById<Button>(R.id.btnBackSettings).setOnClickListener {
+            finish()
+        }
+
+        findViewById<Button>(R.id.btnFullscreenPermission).setOnClickListener {
+            openFullscreenSettings()
+        }
     }
 
     private fun configureSirenSpinners() {
@@ -124,14 +125,46 @@ class SettingsActivity : AppCompatActivity() {
             sirenNames
         ) {
 
-            private fun createStyledTextView(): TextView {
+            private fun makeTextView(
+                position: Int,
+                parent: ViewGroup,
+                dropdown: Boolean
+            ): TextView {
+
                 return TextView(this@SettingsActivity).apply {
+                    text = sirenNames[position]
                     setTextColor(Color.rgb(20, 36, 59))
                     textSize = 17f
                     typeface = Typeface.DEFAULT_BOLD
                     gravity = Gravity.CENTER_VERTICAL
-                    setPadding(16, 8, 16, 8)
-                    setBackgroundColor(Color.WHITE)
+
+                    val horizontalPadding =
+                        (16 * resources.displayMetrics.density).toInt()
+
+                    val verticalPadding =
+                        (12 * resources.displayMetrics.density).toInt()
+
+                    setPadding(
+                        horizontalPadding,
+                        verticalPadding,
+                        horizontalPadding,
+                        verticalPadding
+                    )
+
+                    if (dropdown) {
+                        setBackgroundColor(Color.WHITE)
+                        minHeight =
+                            (52 * resources.displayMetrics.density).toInt()
+                    } else {
+                        setBackgroundColor(Color.TRANSPARENT)
+                        minHeight =
+                            (48 * resources.displayMetrics.density).toInt()
+                    }
+
+                    layoutParams = ViewGroup.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.WRAP_CONTENT
+                    )
                 }
             }
 
@@ -140,11 +173,7 @@ class SettingsActivity : AppCompatActivity() {
                 convertView: View?,
                 parent: ViewGroup
             ): View {
-
-                val textView = createStyledTextView()
-                textView.text = getItem(position)
-                textView.minHeight = 55
-                return textView
+                return makeTextView(position, parent, false)
             }
 
             override fun getDropDownView(
@@ -152,11 +181,7 @@ class SettingsActivity : AppCompatActivity() {
                 convertView: View?,
                 parent: ViewGroup
             ): View {
-
-                val textView = createStyledTextView()
-                textView.text = getItem(position)
-                textView.minHeight = 52
-                return textView
+                return makeTextView(position, parent, true)
             }
         }
 
@@ -171,16 +196,16 @@ class SettingsActivity : AppCompatActivity() {
     private fun loadSettings() {
 
         seekDuration.progress =
-            preferences.getInt("duration", 30) - 10
+            (preferences.getInt("duration", 30) - 10).coerceIn(0, 290)
 
         seekInterval.progress =
-            preferences.getInt("interval", 2) - 1
+            (preferences.getInt("interval", 2) - 1).coerceIn(0, 29)
 
         seekVolume.progress =
-            preferences.getInt("volume", 100)
+            preferences.getInt("volume", 100).coerceIn(0, 100)
 
         seekSilence.progress =
-            preferences.getInt("silence_duration", 2) - 1
+            (preferences.getInt("silence_duration", 2) - 1).coerceIn(0, 29)
 
         switchRepeat.isChecked =
             preferences.getBoolean("repeat", true)
@@ -189,13 +214,8 @@ class SettingsActivity : AppCompatActivity() {
             preferences.getBoolean("temporary_silence", true)
 
         sirenSpinners.forEachIndexed { index, spinner ->
-            val selectedSiren = preferences.getInt(
-                "siren_${index + 1}",
-                0
-            )
-
             spinner.setSelection(
-                selectedSiren.coerceIn(0, sirenNames.lastIndex)
+                preferences.getInt("siren_${index + 1}", 0).coerceIn(0, 4)
             )
         }
 
@@ -225,45 +245,63 @@ class SettingsActivity : AppCompatActivity() {
         seekSilence.setOnSeekBarChangeListener(listener)
     }
 
-    private fun configurePreviewButtons() {
-
-        val buttonIds = listOf(
-            R.id.btnPreviewSiren1,
-            R.id.btnPreviewSiren2,
-            R.id.btnPreviewSiren3,
-            R.id.btnPreviewSiren4
-        )
-
-        buttonIds.forEachIndexed { index, buttonId ->
-            findViewById<Button>(buttonId).setOnClickListener {
-                val sirenType =
-                    sirenSpinners[index].selectedItemPosition
-
-                startPreview(sirenType)
-            }
-        }
-    }
-
     private fun updateLabels() {
-
-        txtDuration.text =
-            "${seekDuration.progress + 10} secondes"
-
-        txtInterval.text =
-            "${seekInterval.progress + 1} minute(s)"
-
-        txtVolume.text =
-            "${seekVolume.progress} %"
-
-        txtSilence.text =
-            "${seekSilence.progress + 1} minute(s)"
+        txtDuration.text = "${seekDuration.progress + 10} secondes"
+        txtInterval.text = "${seekInterval.progress + 1} minute(s)"
+        txtVolume.text = "${seekVolume.progress} %"
+        txtSilence.text = "${seekSilence.progress + 1} minute(s)"
     }
 
-    private fun startPreview(sirenType: Int) {
+    private fun saveSettings() {
+
+        val editor = preferences.edit()
+            .putInt("duration", seekDuration.progress + 10)
+            .putInt("interval", seekInterval.progress + 1)
+            .putInt("volume", seekVolume.progress)
+            .putInt("silence_duration", seekSilence.progress + 1)
+            .putBoolean("repeat", switchRepeat.isChecked)
+            .putBoolean("temporary_silence", switchSilence.isChecked)
+
+        sirenSpinners.forEachIndexed { index, spinner ->
+            editor.putInt(
+                "siren_${index + 1}",
+                spinner.selectedItemPosition
+            )
+        }
+
+        editor.apply()
+
+        Toast.makeText(
+            this,
+            "Paramètres enregistrés",
+            Toast.LENGTH_SHORT
+        ).show()
+
+        finish()
+    }
+
+    private fun previewSiren(slot: Int) {
 
         stopPreview()
 
+        val type = sirenSpinners[slot - 1].selectedItemPosition
         val sampleRate = 44100
+        val durationSeconds = 5
+        val samples = ShortArray(sampleRate * durationSeconds)
+
+        var phase = 0.0
+
+        for (i in samples.indices) {
+            val time = i.toDouble() / sampleRate
+            val frequency = sirenFrequency(type, time)
+            val amplitude = sirenAmplitude(type, time)
+
+            phase += 2.0 * PI * frequency / sampleRate
+
+            samples[i] = (
+                    sin(phase) * 22000.0 * amplitude
+                    ).toInt().toShort()
+        }
 
         val attributes = AudioAttributes.Builder()
             .setUsage(AudioAttributes.USAGE_ALARM)
@@ -276,174 +314,62 @@ class SettingsActivity : AppCompatActivity() {
             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
             .build()
 
-        val minimumBuffer = AudioTrack.getMinBufferSize(
-            sampleRate,
-            AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
-        )
-
-        if (minimumBuffer <= 0) {
-            Toast.makeText(
-                this,
-                "Impossible de démarrer la prévisualisation",
-                Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-
         try {
             val track = AudioTrack.Builder()
                 .setAudioAttributes(attributes)
                 .setAudioFormat(format)
-                .setBufferSizeInBytes(maxOf(minimumBuffer, 4096))
-                .setTransferMode(AudioTrack.MODE_STREAM)
+                .setBufferSizeInBytes(samples.size * 2)
+                .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
 
             previewTrack = track
-
-            val volume = seekVolume.progress / 100f
-            track.setVolume(volume)
-
-            previewRunning = true
+            track.setVolume(seekVolume.progress / 100f)
+            track.write(samples, 0, samples.size)
             track.play()
 
-            previewThread = Thread {
-                val buffer = ShortArray(1024)
-                var phase = 0.0
-                var position = 0L
-
-                while (previewRunning && position < sampleRate * 5L) {
-
-                    for (i in buffer.indices) {
-                        val time = position.toDouble() / sampleRate
-
-                        val frequency = previewFrequency(
-                            sirenType,
-                            time
-                        )
-
-                        val amplitude = previewAmplitude(
-                            sirenType,
-                            time
-                        )
-
-                        phase += 2.0 * PI * frequency / sampleRate
-
-                        buffer[i] = (
-                                sin(phase) * amplitude
-                                ).toInt().toShort()
-
-                        position++
-                    }
-
-                    if (!previewRunning) break
-
-                    try {
-                        track.write(
-                            buffer,
-                            0,
-                            buffer.size,
-                            AudioTrack.WRITE_BLOCKING
-                        )
-                    } catch (_: Exception) {
-                        break
-                    }
-                }
-
-                handler.post {
-                    stopPreview()
-                }
-            }.apply {
-                name = "SMSAlertPreview"
-                start()
-            }
-
-            handler.removeCallbacks(stopPreviewRunnable)
-            handler.postDelayed(stopPreviewRunnable, 5200L)
+            previewHandler.postDelayed({
+                stopPreview()
+            }, durationSeconds * 1000L)
 
         } catch (_: Exception) {
             stopPreview()
-
             Toast.makeText(
                 this,
-                "Erreur pendant la lecture de la sirène",
+                "Impossible de lire la préécoute",
                 Toast.LENGTH_SHORT
             ).show()
         }
     }
 
-    private fun previewFrequency(
-        type: Int,
-        time: Double
-    ): Double {
-
+    private fun sirenFrequency(type: Int, time: Double): Double {
         return when (type) {
-
-            0 -> {
-                val cycle = (time % 2.4) / 2.4
-                val variation = if (cycle < 0.5) {
-                    cycle * 2.0
-                } else {
-                    2.0 - cycle * 2.0
-                }
-
-                650.0 + 400.0 * variation
-            }
-
-            1 -> {
-                if ((time % 0.6) < 0.3) 700.0 else 1100.0
-            }
-
+            0 -> 850.0 + 200.0 * sin(2.0 * PI * (time % 2.4) / 2.4)
+            1 -> if ((time / 0.3).toInt() % 2 == 0) 700.0 else 1100.0
             2 -> 950.0
-
-            3 -> {
-                val cycle = (time % 3.0) / 3.0
-                val variation = if (cycle < 0.5) {
-                    cycle * 2.0
-                } else {
-                    2.0 - cycle * 2.0
-                }
-
-                450.0 + 850.0 * variation
+            3 -> 875.0 + 425.0 * sin(2.0 * PI * (time % 3.0) / 3.0)
+            4 -> when ((time / 0.25).toInt() % 4) {
+                0 -> 800.0
+                1 -> 1200.0
+                2 -> 950.0
+                else -> 700.0
             }
-
-            else -> {
-                when {
-                    (time % 1.2) < 0.25 -> 800.0
-                    (time % 1.2) < 0.50 -> 1200.0
-                    (time % 1.2) < 0.75 -> 950.0
-                    else -> 700.0
-                }
-            }
+            else -> 950.0
         }
     }
 
-    private fun previewAmplitude(
-        type: Int,
-        time: Double
-    ): Double {
-
+    private fun sirenAmplitude(type: Int, time: Double): Double {
         return when (type) {
-            0 -> 16000.0
-            1 -> 16000.0
-            2 -> if ((time % 1.0) < 0.55) 18000.0 else 0.0
-            3 -> 16000.0
-            else -> if ((time % 1.2) < 0.8) 16000.0 else 0.0
+            2 -> if (time % 1.0 < 0.55) 1.0 else 0.0
+            4 -> if (time % 1.2 < 0.8) 1.0 else 0.0
+            else -> 1.0
         }
     }
 
     private fun stopPreview() {
+        previewHandler.removeCallbacksAndMessages(null)
 
-        handler.removeCallbacks(stopPreviewRunnable)
-        previewRunning = false
-
-        val track = previewTrack
-        previewTrack = null
-
-        if (track != null) {
+        previewTrack?.let { track ->
             try {
-                track.pause()
-                track.flush()
                 track.stop()
             } catch (_: Exception) {
             }
@@ -454,86 +380,41 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
 
-        previewThread = null
+        previewTrack = null
     }
 
     private fun openFullscreenSettings() {
-
         try {
             if (Build.VERSION.SDK_INT >= 34) {
-
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
                 ).apply {
                     data = Uri.parse("package:$packageName")
                 }
-
                 startActivity(intent)
-
             } else {
                 openApplicationSettings()
             }
-
-        } catch (_: ActivityNotFoundException) {
+        } catch (_: Exception) {
             openApplicationSettings()
         }
     }
 
     private fun openApplicationSettings() {
-
         try {
             val intent = Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS
             ).apply {
                 data = Uri.parse("package:$packageName")
             }
-
             startActivity(intent)
-
         } catch (_: Exception) {
-
             Toast.makeText(
                 this,
                 "Impossible d'ouvrir les paramètres Android",
                 Toast.LENGTH_LONG
             ).show()
         }
-    }
-
-    private fun saveSettings() {
-
-        val editor = preferences.edit()
-            .putInt("duration", seekDuration.progress + 10)
-            .putInt("interval", seekInterval.progress + 1)
-            .putInt("volume", seekVolume.progress)
-            .putInt(
-                "silence_duration",
-                seekSilence.progress + 1
-            )
-            .putBoolean("repeat", switchRepeat.isChecked)
-            .putBoolean(
-                "temporary_silence",
-                switchSilence.isChecked
-            )
-
-        sirenSpinners.forEachIndexed { index, spinner ->
-            editor.putInt(
-                "siren_${index + 1}",
-                spinner.selectedItemPosition
-            )
-        }
-
-        editor.apply()
-
-        stopPreview()
-
-        Toast.makeText(
-            this,
-            "Paramètres enregistrés",
-            Toast.LENGTH_SHORT
-        ).show()
-
-        finish()
     }
 
     override fun onDestroy() {

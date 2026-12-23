@@ -1,12 +1,10 @@
 
-
 package fr.smsalert.app
 
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.os.Build
-import android.telephony.SmsMessage
 import android.util.Log
 import androidx.core.content.ContextCompat
 
@@ -15,6 +13,7 @@ class SmsReceiver : BroadcastReceiver() {
     companion object {
         private const val TAG = "SMS_ALERT"
         const val EXTRA_HISTORY_ID = "history_id"
+        const val EXTRA_AUTHORIZED_SLOT = "authorized_slot"
     }
 
     override fun onReceive(context: Context, intent: Intent) {
@@ -66,7 +65,6 @@ class SmsReceiver : BroadcastReceiver() {
 
             Log.d(TAG, "NUMERO AUTORISE : $authorizedSlot")
 
-            // Enregistrement de la réception du SMS
             val historyId = HistoryStore.addReceived(
                 context,
                 sender,
@@ -79,6 +77,7 @@ class SmsReceiver : BroadcastReceiver() {
             ).apply {
                 action = AlarmService.ACTION_START
                 putExtra(EXTRA_HISTORY_ID, historyId)
+                putExtra(EXTRA_AUTHORIZED_SLOT, authorizedSlot)
             }
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -103,7 +102,6 @@ class SmsReceiver : BroadcastReceiver() {
             digits = digits.drop(2)
         }
 
-        // Conversion des numéros français en format commun
         if (digits.startsWith("33") && digits.length == 11) {
             digits = digits.drop(2)
         } else if (digits.startsWith("0") && digits.length == 10) {
@@ -113,4 +111,3 @@ class SmsReceiver : BroadcastReceiver() {
         return digits
     }
 }
-

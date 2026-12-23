@@ -1,6 +1,7 @@
 
 
 
+
 package fr.smsalert.app
 
 import android.app.Notification
@@ -17,6 +18,7 @@ import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
 import android.content.pm.ServiceInfo
+import android.util.Log
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -29,6 +31,7 @@ class AlarmService : Service() {
 
         private const val CHANNEL_ID = "sms_alert_alarm"
         private const val NOTIFICATION_ID = 1001
+        private const val TAG = "SMS_ALERT"
     }
 
     private val handler = Handler(Looper.getMainLooper())
@@ -44,6 +47,9 @@ class AlarmService : Service() {
 
     private var alarmActive = false
     private var activeHistoryId: String? = null
+
+    // Sirène choisie pour le numéro qui a envoyé le SMS
+    private var activeSirenType = 0
 
     private val endSoundRunnable = Runnable {
         stopSound()
@@ -113,6 +119,22 @@ class AlarmService : Service() {
             ACTION_START -> {
                 val receivedHistoryId =
                     intent.getStringExtra(SmsReceiver.EXTRA_HISTORY_ID)
+
+                val authorizedSlot = intent.getIntExtra(
+                    SmsReceiver.EXTRA_AUTHORIZED_SLOT,
+                    1
+                ).coerceIn(1, 4)
+
+                // Lecture de la sirène enregistrée pour ce numéro
+                activeSirenType = preferences.getInt(
+                    "siren_$authorizedSlot",
+                    0
+                ).coerceIn(0, 4)
+
+                Log.d(
+                    TAG,
+                    "Numéro $authorizedSlot : sirène sélectionnée $activeSirenType"
+                )
 
                 if (!receivedHistoryId.isNullOrBlank()) {
                     activeHistoryId = receivedHistoryId
@@ -293,6 +315,8 @@ class AlarmService : Service() {
         audioRunning = true
         track.play()
 
+        val sirenType = activeSirenType
+
         audioThread = Thread {
             val buffer = ShortArray(1024)
             var phase = 0.0
@@ -301,13 +325,22 @@ class AlarmService : Service() {
             while (audioRunning) {
                 for (i in buffer.indices) {
                     val time = position.toDouble() / sampleRate
-                    val frequency =
-                        950.0 + 300.0 * sin(2.0 * PI * time / 2.5)
+
+                    val frequency = getSirenFrequency(
+                        sirenType,
+                        time
+                    )
+
+                    val amplitude = getSirenAmplitude(
+                        sirenType,
+                        time
+                    )
 
                     phase += 2.0 * PI * frequency / sampleRate
 
-                    buffer[i] =
-                        (sin(phase) * 22000).toInt().toShort()
+                    buffer[i] = (
+                            sin(phase) * 22000.0 * amplitude
+                            ).toInt().toShort()
 
                     position++
                 }
@@ -328,6 +361,70 @@ class AlarmService : Service() {
         }.apply {
             name = "SMSAlertAudio"
             start()
+        }
+    }
+
+    // 0 - Pompiers
+    // 1 - Police
+    // 2 - Industrielle
+    // 3 - Alerte
+    // 4 - Électronique
+    private fun getSirenFrequency(
+        type: Int,
+        time: Double
+    ): Double {
+
+        return when (type) {
+
+            0 -> {
+                val cycle = (time % 2.4) / 2.4
+                850.0 + 200.0 * sin(2.0 * PI * cycle)
+            }
+
+            1 -> {
+                if ((time / 0.3).toInt() % 2 == 0) {
+                    700.0
+                } else {
+                    1100.0
+                }
+            }
+
+            2 -> 950.0
+
+            3 -> {
+                val cycle = (time % 3.0) / 3.0
+                875.0 + 425.0 * sin(2.0 * PI * cycle)
+            }
+
+            4 -> {
+                when ((time / 0.25).toInt() % 4) {
+                    0 -> 800.0
+                    1 -> 1200.0
+                    2 -> 950.0
+                    else -> 700.0
+                }
+            }
+
+            else -> 950.0
+        }
+    }
+
+    private fun getSirenAmplitude(
+        type: Int,
+        time: Double
+    ): Double {
+
+        return when (type) {
+
+            2 -> {
+                if (time % 1.0 < 0.55) 1.0 else 0.0
+            }
+
+            4 -> {
+                if (time % 1.2 < 0.8) 1.0 else 0.0
+            }
+
+            else -> 1.0
         }
     }
 
