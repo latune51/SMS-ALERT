@@ -1,6 +1,7 @@
 
 
 
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -132,7 +133,136 @@
             android:layout_width="match_parent"
             android:layout_height="1dp"
             android:background="#D0D7E2"
-            android:layout_marginTop="15dp"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="15dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="SIRÈNES PAR NUMÉRO"
+            android:textColor="#14243B"
+            android:textSize="19sp"
+            android:textStyle="bold"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Choisis une sirène différente pour chaque numéro autorisé. Utilise ÉCOUTER pour tester le son."
+            android:textColor="#64748B"
+            android:textSize="14sp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="12dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="NUMÉRO 1"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Spinner
+            android:id="@+id/spinnerSiren1"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:spinnerMode="dropdown"/>
+
+        <Button
+            android:id="@+id/btnPreviewSiren1"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="ÉCOUTER LA SIRÈNE 1"
+            android:backgroundTint="#1565C0"
+            android:textColor="#FFFFFF"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="NUMÉRO 2"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Spinner
+            android:id="@+id/spinnerSiren2"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:spinnerMode="dropdown"/>
+
+        <Button
+            android:id="@+id/btnPreviewSiren2"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="ÉCOUTER LA SIRÈNE 2"
+            android:backgroundTint="#1565C0"
+            android:textColor="#FFFFFF"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="NUMÉRO 3"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Spinner
+            android:id="@+id/spinnerSiren3"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:spinnerMode="dropdown"/>
+
+        <Button
+            android:id="@+id/btnPreviewSiren3"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="ÉCOUTER LA SIRÈNE 3"
+            android:backgroundTint="#1565C0"
+            android:textColor="#FFFFFF"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="12dp"
+            android:layout_marginBottom="12dp"/>
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="NUMÉRO 4"
+            android:textColor="#14243B"
+            android:textStyle="bold"/>
+
+        <Spinner
+            android:id="@+id/spinnerSiren4"
+            android:layout_width="match_parent"
+            android:layout_height="55dp"
+            android:spinnerMode="dropdown"/>
+
+        <Button
+            android:id="@+id/btnPreviewSiren4"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:text="ÉCOUTER LA SIRÈNE 4"
+            android:backgroundTint="#1565C0"
+            android:textColor="#FFFFFF"/>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#D0D7E2"
+            android:layout_marginTop="20dp"
             android:layout_marginBottom="15dp"/>
 
         <TextView
