@@ -1,32 +1,20 @@
 
+
 package fr.smsalert.app
 
 import android.content.Intent
-import android.graphics.Color
-import android.graphics.Typeface
-import android.graphics.drawable.ColorDrawable
-import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
+import android.media.RingtoneManager
 import android.os.Build
 import android.os.Bundle
-import android.os.Handler
-import android.os.Looper
 import android.provider.Settings
 import android.net.Uri
-import android.view.Gravity
-import android.view.View
-import android.view.ViewGroup
-import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.SeekBar
-import android.widget.Spinner
 import android.widget.Switch
 import android.widget.TextView
 import android.widget.Toast
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
-import kotlin.math.PI
-import kotlin.math.sin
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -47,18 +35,54 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchRepeat: Switch
     private lateinit var switchSilence: Switch
 
-    private lateinit var sirenSpinners: List<Spinner>
+    private lateinit var ringtoneButtons: List<Button>
 
-    private var previewTrack: AudioTrack? = null
-    private val previewHandler = Handler(Looper.getMainLooper())
+    private var choosingSlot = 0
 
-    private val sirenNames = arrayOf(
-        "Pompiers",
-        "Police",
-        "Industrielle",
-        "Alerte",
-        "Électronique"
-    )
+    private val ringtonePicker =
+        registerForActivityResult(
+            ActivityResultContracts.StartActivityForResult()
+        ) { result ->
+
+            if (result.resultCode == RESULT_OK) {
+
+                val pickedUri: Uri? =
+                    result.data?.getParcelableExtra(
+                        RingtoneManager.EXTRA_RINGTONE_PICKED_URI
+                    )
+
+                val uri = pickedUri
+                    ?: RingtoneManager.getDefaultUri(
+                        RingtoneManager.TYPE_ALARM
+                    )
+
+                if (choosingSlot in 1..4 && uri != null) {
+
+                    val ringtone = RingtoneManager.getRingtone(
+                        this,
+                        uri
+                    )
+
+                    val title = ringtone?.getTitle(this)
+                        ?: "Sonnerie sélectionnée"
+
+                    preferences.edit()
+                        .putString(
+                            "ringtone_uri_$choosingSlot",
+                            uri.toString()
+                        )
+                        .putString(
+                            "ringtone_name_$choosingSlot",
+                            title
+                        )
+                        .apply()
+
+                    updateRingtoneButton(choosingSlot)
+                }
+            }
+
+            choosingSlot = 0
+        }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,135 +101,120 @@ class SettingsActivity : AppCompatActivity() {
         switchRepeat = findViewById(R.id.switchRepeat)
         switchSilence = findViewById(R.id.switchSilence)
 
-        sirenSpinners = listOf(
-            findViewById(R.id.sirenSpinner1),
-            findViewById(R.id.sirenSpinner2),
-            findViewById(R.id.sirenSpinner3),
-            findViewById(R.id.sirenSpinner4)
+        ringtoneButtons = listOf(
+            findViewById(R.id.btnChoose1),
+            findViewById(R.id.btnChoose2),
+            findViewById(R.id.btnChoose3),
+            findViewById(R.id.btnChoose4)
         )
 
-        configureSirenSpinners()
+        ringtoneButtons.forEachIndexed { index, button ->
+            button.setOnClickListener {
+                openRingtonePicker(index + 1)
+            }
+        }
+
         loadSettings()
         configureListeners()
 
-        findViewById<Button>(R.id.btnListen1).setOnClickListener {
-            previewSiren(1)
-        }
+        findViewById<Button>(R.id.btnSaveSettings)
+            .setOnClickListener {
+                saveSettings()
+            }
 
-        findViewById<Button>(R.id.btnListen2).setOnClickListener {
-            previewSiren(2)
-        }
+        findViewById<Button>(R.id.btnBackSettings)
+            .setOnClickListener {
+                finish()
+            }
 
-        findViewById<Button>(R.id.btnListen3).setOnClickListener {
-            previewSiren(3)
-        }
-
-        findViewById<Button>(R.id.btnListen4).setOnClickListener {
-            previewSiren(4)
-        }
-
-        findViewById<Button>(R.id.btnSaveSettings).setOnClickListener {
-            saveSettings()
-        }
-
-        findViewById<Button>(R.id.btnBackSettings).setOnClickListener {
-            finish()
-        }
-
-        findViewById<Button>(R.id.btnFullscreenPermission).setOnClickListener {
-            openFullscreenSettings()
-        }
+        findViewById<Button>(R.id.btnFullscreenPermission)
+            .setOnClickListener {
+                openFullscreenSettings()
+            }
     }
 
-    private fun configureSirenSpinners() {
+    private fun openRingtonePicker(slot: Int) {
 
-        val adapter = object : ArrayAdapter<String>(
-            this,
-            android.R.layout.simple_spinner_item,
-            sirenNames
-        ) {
+        choosingSlot = slot
 
-            private fun makeTextView(
-                position: Int,
-                parent: ViewGroup,
-                dropdown: Boolean
-            ): TextView {
+        val existingString = preferences.getString(
+            "ringtone_uri_$slot",
+            null
+        )
 
-                return TextView(this@SettingsActivity).apply {
-                    text = sirenNames[position]
-                    setTextColor(Color.rgb(20, 36, 59))
-                    textSize = 17f
-                    typeface = Typeface.DEFAULT_BOLD
-                    gravity = Gravity.CENTER_VERTICAL
+        val existingUri = existingString?.let {
+            Uri.parse(it)
+        } ?: RingtoneManager.getDefaultUri(
+            RingtoneManager.TYPE_ALARM
+        )
 
-                    val horizontalPadding =
-                        (16 * resources.displayMetrics.density).toInt()
+        val intent = Intent(
+            RingtoneManager.ACTION_RINGTONE_PICKER
+        ).apply {
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_TYPE,
+                RingtoneManager.TYPE_ALARM
+            )
 
-                    val verticalPadding =
-                        (12 * resources.displayMetrics.density).toInt()
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_TITLE,
+                "Choisir la sonnerie du numéro $slot"
+            )
 
-                    setPadding(
-                        horizontalPadding,
-                        verticalPadding,
-                        horizontalPadding,
-                        verticalPadding
-                    )
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_EXISTING_URI,
+                existingUri
+            )
 
-                    if (dropdown) {
-                        setBackgroundColor(Color.WHITE)
-                        minHeight =
-                            (52 * resources.displayMetrics.density).toInt()
-                    } else {
-                        setBackgroundColor(Color.TRANSPARENT)
-                        minHeight =
-                            (48 * resources.displayMetrics.density).toInt()
-                    }
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_DEFAULT_URI,
+                RingtoneManager.getDefaultUri(
+                    RingtoneManager.TYPE_ALARM
+                )
+            )
 
-                    layoutParams = ViewGroup.LayoutParams(
-                        ViewGroup.LayoutParams.MATCH_PARENT,
-                        ViewGroup.LayoutParams.WRAP_CONTENT
-                    )
-                }
-            }
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT,
+                true
+            )
 
-            override fun getView(
-                position: Int,
-                convertView: View?,
-                parent: ViewGroup
-            ): View {
-                return makeTextView(position, parent, false)
-            }
-
-            override fun getDropDownView(
-                position: Int,
-                convertView: View?,
-                parent: ViewGroup
-            ): View {
-                return makeTextView(position, parent, true)
-            }
-        }
-
-        sirenSpinners.forEach { spinner ->
-            spinner.adapter = adapter
-            spinner.setPopupBackgroundDrawable(
-                ColorDrawable(Color.WHITE)
+            putExtra(
+                RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT,
+                false
             )
         }
+
+        ringtonePicker.launch(intent)
+    }
+
+    private fun updateRingtoneButton(slot: Int) {
+
+        val name = preferences.getString(
+            "ringtone_name_$slot",
+            null
+        ) ?: "Sonnerie par défaut"
+
+        ringtoneButtons[slot - 1].text =
+            "CHOISIR : $name"
     }
 
     private fun loadSettings() {
 
         seekDuration.progress =
-            (preferences.getInt("duration", 30) - 10).coerceIn(0, 290)
+            (preferences.getInt("duration", 30) - 10)
+                .coerceIn(0, 290)
 
         seekInterval.progress =
-            (preferences.getInt("interval", 2) - 1).coerceIn(0, 29)
+            (preferences.getInt("interval", 2) - 1)
+                .coerceIn(0, 29)
 
         seekVolume.progress =
-            preferences.getInt("volume", 100).coerceIn(0, 100)
+            preferences.getInt("volume", 100)
+                .coerceIn(0, 100)
 
         seekSilence.progress =
-            (preferences.getInt("silence_duration", 2) - 1).coerceIn(0, 29)
+            (preferences.getInt("silence_duration", 2) - 1)
+                .coerceIn(0, 29)
 
         switchRepeat.isChecked =
             preferences.getBoolean("repeat", true)
@@ -213,10 +222,8 @@ class SettingsActivity : AppCompatActivity() {
         switchSilence.isChecked =
             preferences.getBoolean("temporary_silence", true)
 
-        sirenSpinners.forEachIndexed { index, spinner ->
-            spinner.setSelection(
-                preferences.getInt("siren_${index + 1}", 0).coerceIn(0, 4)
-            )
+        for (slot in 1..4) {
+            updateRingtoneButton(slot)
         }
 
         updateLabels()
@@ -254,22 +261,17 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun saveSettings() {
 
-        val editor = preferences.edit()
+        preferences.edit()
             .putInt("duration", seekDuration.progress + 10)
             .putInt("interval", seekInterval.progress + 1)
             .putInt("volume", seekVolume.progress)
             .putInt("silence_duration", seekSilence.progress + 1)
             .putBoolean("repeat", switchRepeat.isChecked)
-            .putBoolean("temporary_silence", switchSilence.isChecked)
-
-        sirenSpinners.forEachIndexed { index, spinner ->
-            editor.putInt(
-                "siren_${index + 1}",
-                spinner.selectedItemPosition
+            .putBoolean(
+                "temporary_silence",
+                switchSilence.isChecked
             )
-        }
-
-        editor.apply()
+            .apply()
 
         Toast.makeText(
             this,
@@ -280,134 +282,39 @@ class SettingsActivity : AppCompatActivity() {
         finish()
     }
 
-    private fun previewSiren(slot: Int) {
-
-        stopPreview()
-
-        val type = sirenSpinners[slot - 1].selectedItemPosition
-        val sampleRate = 44100
-        val durationSeconds = 5
-        val samples = ShortArray(sampleRate * durationSeconds)
-
-        var phase = 0.0
-
-        for (i in samples.indices) {
-            val time = i.toDouble() / sampleRate
-            val frequency = sirenFrequency(type, time)
-            val amplitude = sirenAmplitude(type, time)
-
-            phase += 2.0 * PI * frequency / sampleRate
-
-            samples[i] = (
-                    sin(phase) * 22000.0 * amplitude
-                    ).toInt().toShort()
-        }
-
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build()
-
-        val format = AudioFormat.Builder()
-            .setSampleRate(sampleRate)
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-
-        try {
-            val track = AudioTrack.Builder()
-                .setAudioAttributes(attributes)
-                .setAudioFormat(format)
-                .setBufferSizeInBytes(samples.size * 2)
-                .setTransferMode(AudioTrack.MODE_STATIC)
-                .build()
-
-            previewTrack = track
-            track.setVolume(seekVolume.progress / 100f)
-            track.write(samples, 0, samples.size)
-            track.play()
-
-            previewHandler.postDelayed({
-                stopPreview()
-            }, durationSeconds * 1000L)
-
-        } catch (_: Exception) {
-            stopPreview()
-            Toast.makeText(
-                this,
-                "Impossible de lire la préécoute",
-                Toast.LENGTH_SHORT
-            ).show()
-        }
-    }
-
-    private fun sirenFrequency(type: Int, time: Double): Double {
-        return when (type) {
-            0 -> 850.0 + 200.0 * sin(2.0 * PI * (time % 2.4) / 2.4)
-            1 -> if ((time / 0.3).toInt() % 2 == 0) 700.0 else 1100.0
-            2 -> 950.0
-            3 -> 875.0 + 425.0 * sin(2.0 * PI * (time % 3.0) / 3.0)
-            4 -> when ((time / 0.25).toInt() % 4) {
-                0 -> 800.0
-                1 -> 1200.0
-                2 -> 950.0
-                else -> 700.0
-            }
-            else -> 950.0
-        }
-    }
-
-    private fun sirenAmplitude(type: Int, time: Double): Double {
-        return when (type) {
-            2 -> if (time % 1.0 < 0.55) 1.0 else 0.0
-            4 -> if (time % 1.2 < 0.8) 1.0 else 0.0
-            else -> 1.0
-        }
-    }
-
-    private fun stopPreview() {
-        previewHandler.removeCallbacksAndMessages(null)
-
-        previewTrack?.let { track ->
-            try {
-                track.stop()
-            } catch (_: Exception) {
-            }
-
-            try {
-                track.release()
-            } catch (_: Exception) {
-            }
-        }
-
-        previewTrack = null
-    }
-
     private fun openFullscreenSettings() {
+
         try {
             if (Build.VERSION.SDK_INT >= 34) {
+
                 val intent = Intent(
                     Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT
                 ).apply {
                     data = Uri.parse("package:$packageName")
                 }
+
                 startActivity(intent)
+
             } else {
                 openApplicationSettings()
             }
+
         } catch (_: Exception) {
             openApplicationSettings()
         }
     }
 
     private fun openApplicationSettings() {
+
         try {
             val intent = Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS
             ).apply {
                 data = Uri.parse("package:$packageName")
             }
+
             startActivity(intent)
+
         } catch (_: Exception) {
             Toast.makeText(
                 this,
@@ -415,10 +322,5 @@ class SettingsActivity : AppCompatActivity() {
                 Toast.LENGTH_LONG
             ).show()
         }
-    }
-
-    override fun onDestroy() {
-        stopPreview()
-        super.onDestroy()
     }
 }

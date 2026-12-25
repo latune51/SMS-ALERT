@@ -1,5 +1,6 @@
 
 
+
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -7,7 +8,6 @@
     android:fillViewport="true">
 
     <LinearLayout
-        android:id="@+id/settingsContainer"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
@@ -182,7 +182,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="SIRÈNES PAR NUMÉRO"
+            android:text="SONNERIES PAR NUMÉRO"
             android:textColor="#14243B"
             android:textSize="18sp"
             android:textStyle="bold" />
@@ -190,11 +190,11 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="Choisis une sirène différente pour chacun des quatre numéros autorisés."
+            android:text="Choisis une sonnerie du téléphone pour chacun des quatre numéros."
             android:textColor="#64748B"
             android:textSize="14sp"
             android:layout_marginTop="6dp"
-            android:layout_marginBottom="12dp" />
+            android:layout_marginBottom="15dp" />
 
         <TextView
             android:layout_width="match_parent"
@@ -203,19 +203,13 @@
             android:textColor="#14243B"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/sirenSpinner1"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:backgroundTint="#1565C0" />
-
         <Button
-            android:id="@+id/btnListen1"
+            android:id="@+id/btnChoose1"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="ÉCOUTER"
+            android:layout_height="60dp"
+            android:text="CHOISIR UNE SONNERIE"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#2E7D32" />
+            android:backgroundTint="#1565C0" />
 
         <View
             android:layout_width="match_parent"
@@ -231,19 +225,13 @@
             android:textColor="#14243B"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/sirenSpinner2"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:backgroundTint="#1565C0" />
-
         <Button
-            android:id="@+id/btnListen2"
+            android:id="@+id/btnChoose2"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="ÉCOUTER"
+            android:layout_height="60dp"
+            android:text="CHOISIR UNE SONNERIE"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#2E7D32" />
+            android:backgroundTint="#1565C0" />
 
         <View
             android:layout_width="match_parent"
@@ -259,19 +247,13 @@
             android:textColor="#14243B"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/sirenSpinner3"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:backgroundTint="#1565C0" />
-
         <Button
-            android:id="@+id/btnListen3"
+            android:id="@+id/btnChoose3"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="ÉCOUTER"
+            android:layout_height="60dp"
+            android:text="CHOISIR UNE SONNERIE"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#2E7D32" />
+            android:backgroundTint="#1565C0" />
 
         <View
             android:layout_width="match_parent"
@@ -287,19 +269,13 @@
             android:textColor="#14243B"
             android:textStyle="bold" />
 
-        <Spinner
-            android:id="@+id/sirenSpinner4"
-            android:layout_width="match_parent"
-            android:layout_height="55dp"
-            android:backgroundTint="#1565C0" />
-
         <Button
-            android:id="@+id/btnListen4"
+            android:id="@+id/btnChoose4"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:text="ÉCOUTER"
+            android:layout_height="60dp"
+            android:text="CHOISIR UNE SONNERIE"
             android:textColor="#FFFFFF"
-            android:backgroundTint="#2E7D32" />
+            android:backgroundTint="#1565C0" />
 
         <View
             android:layout_width="match_parent"

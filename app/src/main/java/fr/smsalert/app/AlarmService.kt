@@ -1,7 +1,4 @@
 
-
-
-
 package fr.smsalert.app
 
 import android.app.Notification
@@ -10,17 +7,15 @@ import android.app.NotificationManager
 import android.app.PendingIntent
 import android.app.Service
 import android.content.Intent
+import android.content.pm.ServiceInfo
 import android.media.AudioAttributes
-import android.media.AudioFormat
-import android.media.AudioTrack
+import android.media.Ringtone
+import android.media.RingtoneManager
+import android.net.Uri
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.content.pm.ServiceInfo
-import android.util.Log
-import kotlin.math.PI
-import kotlin.math.sin
 
 class AlarmService : Service() {
 
@@ -29,17 +24,14 @@ class AlarmService : Service() {
         const val ACTION_STOP = "fr.smsalert.app.STOP"
         const val ACTION_SILENCE = "fr.smsalert.app.SILENCE"
 
-        private const val CHANNEL_ID = "sms_alert_alarm"
+        // Nouveau canal silencieux pour éviter l'ancien son Android
+        private const val CHANNEL_ID = "sms_alert_alarm_silent"
         private const val NOTIFICATION_ID = 1001
-        private const val TAG = "SMS_ALERT"
     }
 
     private val handler = Handler(Looper.getMainLooper())
-    private var audioTrack: AudioTrack? = null
-    private var audioThread: Thread? = null
 
-    @Volatile
-    private var audioRunning = false
+    private var ringtone: Ringtone? = null
 
     private val preferences by lazy {
         getSharedPreferences("SMS_ALERT", MODE_PRIVATE)
@@ -47,9 +39,7 @@ class AlarmService : Service() {
 
     private var alarmActive = false
     private var activeHistoryId: String? = null
-
-    // Sirène choisie pour le numéro qui a envoyé le SMS
-    private var activeSirenType = 0
+    private var activeAuthorizedSlot = 1
 
     private val endSoundRunnable = Runnable {
         stopSound()
@@ -117,24 +107,14 @@ class AlarmService : Service() {
         when (intent?.action) {
 
             ACTION_START -> {
+
                 val receivedHistoryId =
                     intent.getStringExtra(SmsReceiver.EXTRA_HISTORY_ID)
 
-                val authorizedSlot = intent.getIntExtra(
+                activeAuthorizedSlot = intent.getIntExtra(
                     SmsReceiver.EXTRA_AUTHORIZED_SLOT,
                     1
                 ).coerceIn(1, 4)
-
-                // Lecture de la sirène enregistrée pour ce numéro
-                activeSirenType = preferences.getInt(
-                    "siren_$authorizedSlot",
-                    0
-                ).coerceIn(0, 4)
-
-                Log.d(
-                    TAG,
-                    "Numéro $authorizedSlot : sirène sélectionnée $activeSirenType"
-                )
 
                 if (!receivedHistoryId.isNullOrBlank()) {
                     activeHistoryId = receivedHistoryId
@@ -175,7 +155,10 @@ class AlarmService : Service() {
 
     private fun startForegroundAlarm(showFullScreen: Boolean) {
 
-        val activityIntent = Intent(this, AlarmActivity::class.java).apply {
+        val activityIntent = Intent(
+            this,
+            AlarmActivity::class.java
+        ).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or
                     Intent.FLAG_ACTIVITY_CLEAR_TOP
         }
@@ -277,181 +260,68 @@ class AlarmService : Service() {
     private fun startSound() {
         stopSound()
 
-        val sampleRate = 44100
-
-        val attributes = AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_ALARM)
-            .setContentType(
-                AudioAttributes.CONTENT_TYPE_SONIFICATION
-            )
-            .build()
-
-        val format = AudioFormat.Builder()
-            .setSampleRate(sampleRate)
-            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-            .build()
-
-        val minimumBuffer = AudioTrack.getMinBufferSize(
-            sampleRate,
-            AudioFormat.CHANNEL_OUT_MONO,
-            AudioFormat.ENCODING_PCM_16BIT
+        val savedUri = preferences.getString(
+            "ringtone_uri_$activeAuthorizedSlot",
+            null
         )
 
-        if (minimumBuffer <= 0) return
+        val selectedUri = savedUri?.let {
+            Uri.parse(it)
+        } ?: RingtoneManager.getDefaultUri(
+            RingtoneManager.TYPE_ALARM
+        )
 
-        val track = AudioTrack.Builder()
-            .setAudioAttributes(attributes)
-            .setAudioFormat(format)
-            .setBufferSizeInBytes(maxOf(minimumBuffer, 4096))
-            .setTransferMode(AudioTrack.MODE_STREAM)
+        val audioAttributes = AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_ALARM)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build()
 
-        audioTrack = track
-
-        val volume = preferences.getInt("volume", 100) / 100f
-        track.setVolume(volume)
-
-        audioRunning = true
-        track.play()
-
-        val sirenType = activeSirenType
-
-        audioThread = Thread {
-            val buffer = ShortArray(1024)
-            var phase = 0.0
-            var position = 0L
-
-            while (audioRunning) {
-                for (i in buffer.indices) {
-                    val time = position.toDouble() / sampleRate
-
-                    val frequency = getSirenFrequency(
-                        sirenType,
-                        time
-                    )
-
-                    val amplitude = getSirenAmplitude(
-                        sirenType,
-                        time
-                    )
-
-                    phase += 2.0 * PI * frequency / sampleRate
-
-                    buffer[i] = (
-                            sin(phase) * 22000.0 * amplitude
-                            ).toInt().toShort()
-
-                    position++
-                }
-
-                if (!audioRunning) break
-
-                try {
-                    track.write(
-                        buffer,
-                        0,
-                        buffer.size,
-                        AudioTrack.WRITE_BLOCKING
-                    )
-                } catch (_: Exception) {
-                    break
-                }
-            }
-        }.apply {
-            name = "SMSAlertAudio"
-            start()
-        }
-    }
-
-    // 0 - Pompiers
-    // 1 - Police
-    // 2 - Industrielle
-    // 3 - Alerte
-    // 4 - Électronique
-    private fun getSirenFrequency(
-        type: Int,
-        time: Double
-    ): Double {
-
-        return when (type) {
-
-            0 -> {
-                val cycle = (time % 2.4) / 2.4
-                850.0 + 200.0 * sin(2.0 * PI * cycle)
+        try {
+            var selectedRingtone = selectedUri?.let {
+                RingtoneManager.getRingtone(this, it)
             }
 
-            1 -> {
-                if ((time / 0.3).toInt() % 2 == 0) {
-                    700.0
-                } else {
-                    1100.0
+            if (selectedRingtone == null) {
+                val defaultUri = RingtoneManager.getDefaultUri(
+                    RingtoneManager.TYPE_ALARM
+                )
+
+                selectedRingtone = defaultUri?.let {
+                    RingtoneManager.getRingtone(this, it)
                 }
             }
 
-            2 -> 950.0
+            if (selectedRingtone == null) return
 
-            3 -> {
-                val cycle = (time % 3.0) / 3.0
-                875.0 + 425.0 * sin(2.0 * PI * cycle)
-            }
+            selectedRingtone.audioAttributes = audioAttributes
+            selectedRingtone.isLooping = true
 
-            4 -> {
-                when ((time / 0.25).toInt() % 4) {
-                    0 -> 800.0
-                    1 -> 1200.0
-                    2 -> 950.0
-                    else -> 700.0
-                }
-            }
+            val volume = preferences.getInt("volume", 100)
+                .coerceIn(0, 100) / 100f
 
-            else -> 950.0
-        }
-    }
+            selectedRingtone.volume = volume
 
-    private fun getSirenAmplitude(
-        type: Int,
-        time: Double
-    ): Double {
+            ringtone = selectedRingtone
+            selectedRingtone.play()
 
-        return when (type) {
-
-            2 -> {
-                if (time % 1.0 < 0.55) 1.0 else 0.0
-            }
-
-            4 -> {
-                if (time % 1.2 < 0.8) 1.0 else 0.0
-            }
-
-            else -> 1.0
+        } catch (_: Exception) {
+            stopSound()
         }
     }
 
     private fun stopSound() {
-        audioRunning = false
-
-        val track = audioTrack
-        audioTrack = null
-
-        if (track != null) {
+        ringtone?.let {
             try {
-                track.pause()
-                track.flush()
-                track.stop()
-            } catch (_: Exception) {
-            }
-
-            try {
-                track.release()
+                it.stop()
             } catch (_: Exception) {
             }
         }
 
-        audioThread = null
+        ringtone = null
     }
 
     private fun silenceTemporarily() {
+
         if (!preferences.getBoolean("temporary_silence", true)) {
             return
         }
@@ -470,8 +340,10 @@ class AlarmService : Service() {
             )
         }
 
-        val minutes =
-            preferences.getInt("silence_duration", 2)
+        val minutes = preferences.getInt(
+            "silence_duration",
+            2
+        )
 
         handler.postDelayed(
             resumeRunnable,
@@ -480,6 +352,7 @@ class AlarmService : Service() {
     }
 
     private fun stopAlarm(finalStatus: String) {
+
         alarmActive = false
 
         handler.removeCallbacks(endSoundRunnable)
@@ -503,12 +376,19 @@ class AlarmService : Service() {
     }
 
     private fun createNotificationChannel() {
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+
             val channel = NotificationChannel(
                 CHANNEL_ID,
-                "Alarme SMS",
+                "SMS ALERT - Notification silencieuse",
                 NotificationManager.IMPORTANCE_HIGH
-            )
+            ).apply {
+                description = "Notification silencieuse de l'alarme SMS"
+                setSound(null, null)
+                enableVibration(false)
+                enableLights(false)
+            }
 
             val manager =
                 getSystemService(NotificationManager::class.java)
